@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>IntelliPhish Safety Guard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 380px;
+      min-height: 480px;
+      background: #080c14;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ─── Header ─── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: linear-gradient(135deg, #0b1120 0%, #111827 100%);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.15), rgba(16,185,129,0.15));
+      border: 1px solid rgba(6,182,212,0.3);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .brand-text { font-weight: 800; font-size: 15px; color: #f1f5f9; letter-spacing: -0.3px; }
+    .brand-sub { font-size: 9px; color: #06b6d4; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+    .status-badge {
+      display: flex; align-items: center; gap: 5px;
+      padding: 4px 10px;
+      background: rgba(16,185,129,0.1);
+      border: 1px solid rgba(16,185,129,0.3);
+      border-radius: 20px;
+      font-size: 10px; font-weight: 700; color: #10b981;
+    }
+    .status-dot {
+      width: 6px; height: 6px;
+      background: #10b981;
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ─── Tab Navigation ─── */
+    .tabs {
+      display: flex;
+      background: #0f1629;
+      border-bottom: 1px solid rgba(100,116,139,0.15);
+    }
+    .tab {
+      flex: 1;
+      padding: 10px 8px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .tab:hover { color: #94a3b8; background: rgba(100,116,139,0.05); }
+    .tab.active {
+      color: #06b6d4;
+      border-bottom-color: #06b6d4;
+      background: rgba(6,182,212,0.05);
+    }
+    .tab-content { display: none; padding: 16px; }
+    .tab-content.active { display: block; }
+
+    /* ─── Risk Card ─── */
+    .risk-card {
+      background: linear-gradient(135deg, #111827, #1e293b);
+      border: 1px solid rgba(100,116,139,0.2);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .risk-card::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle at center, rgba(6,182,212,0.04) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .risk-label {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+    .risk-score {
+      font-size: 48px;
+      font-weight: 900;
+      font-family: 'SF Mono', 'Cascadia Code', monospace;
+      letter-spacing: -2px;
+      line-height: 1;
+      margin: 8px 0;
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .risk-score.danger {
+      background: linear-gradient(135deg, #ef4444, #f97316);
+      -webkit-background-clip: text; background-clip: text;
+    }
+    .risk-score.warning {
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      -webkit-background-clip: text; background-clip: text;
+    }
+    .verdict-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .verdict-safe { background: rgba(16,185,129,0.12); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
+    .verdict-warning { background: rgba(245,158,11,0.12); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+    .verdict-danger { background: rgba(239,68,68,0.12); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
+
+    /* ─── URL Display ─── */
+    .url-display {
+      background: #0f1629;
+      border: 1px solid rgba(100,116,139,0.15);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 11px;
+      font-family: 'SF Mono', monospace;
+      color: #94a3b8;
+      word-break: break-all;
+      line-height: 1.5;
+    }
+    .url-display .domain { color: #06b6d4; font-weight: 700; }
+
+    /* ─── Reasons Card ─── */
+    .reasons-card {
+      background: #111827;
+      border: 1px solid rgba(100,116,139,0.15);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .reasons-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: #06b6d4;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .reason-item {
+      font-size: 11px;
+      color: #94a3b8;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(100,116,139,0.08);
+      line-height: 1.5;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .reason-item:last-child { border-bottom: none; }
+    .reason-bullet {
+      width: 5px; height: 5px;
+      min-width: 5px;
+      background: #06b6d4;
+      border-radius: 50%;
+      margin-top: 6px;
+    }
+
+    /* ─── Stats Grid ─── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: #111827;
+      border: 1px solid rgba(100,116,139,0.12);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 22px;
+      font-weight: 900;
+      font-family: monospace;
+      color: #f1f5f9;
+    }
+    .stat-label {
+      font-size: 9px;
+      color: #64748b;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+
+    /* ─── History List ─── */
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: #111827;
+      border: 1px solid rgba(100,116,139,0.1);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      transition: background 0.2s;
+    }
+    .history-item:hover { background: #1e293b; }
+    .history-domain {
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .history-time {
+      font-size: 9px;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .history-score {
+      font-size: 13px;
+      font-weight: 900;
+      font-family: monospace;
+      padding: 3px 10px;
+      border-radius: 8px;
+    }
+    .score-safe { background: rgba(16,185,129,0.12); color: #10b981; }
+    .score-warn { background: rgba(245,158,11,0.12); color: #f59e0b; }
+    .score-danger { background: rgba(239,68,68,0.12); color: #ef4444; }
+
+    /* ─── Settings ─── */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(100,116,139,0.1);
+    }
+    .setting-label { font-size: 12px; font-weight: 600; color: #e2e8f0; }
+    .setting-desc { font-size: 10px; color: #64748b; margin-top: 2px; }
+    .toggle {
+      position: relative;
+      width: 40px; height: 22px;
+      background: #334155;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .toggle.on { background: #06b6d4; }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      width: 18px; height: 18px;
+      background: #fff;
+      border-radius: 50%;
+      top: 2px; left: 2px;
+      transition: transform 0.3s;
+    }
+    .toggle.on::after { transform: translateX(18px); }
+
+    /* ─── Dashboard Button ─── */
+    .btn-primary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #06b6d4, #10b981);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 12px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      letter-spacing: 0.3px;
+      transition: all 0.2s;
+      box-shadow: 0 4px 15px rgba(6,182,212,0.2);
+    }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+    .btn-secondary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 10px;
+      background: rgba(100,116,139,0.1);
+      color: #94a3b8;
+      font-weight: 700;
+      font-size: 11px;
+      border: 1px solid rgba(100,116,139,0.2);
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: all 0.2s;
+    }
+    .btn-secondary:hover { background: rgba(100,116,139,0.2); color: #e2e8f0; }
+
+    .empty-state {
+      text-align: center;
+      padding: 30px 20px;
+      color: #475569;
+      font-size: 12px;
+    }
+    .empty-state .icon { font-size: 32px; margin-bottom: 10px; }
+
+    /* ─── Feature Chips ─── */
+    .feature-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      background: rgba(100,116,139,0.08);
+      border: 1px solid rgba(100,116,139,0.12);
+      border-radius: 8px;
+      font-size: 9px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .rescan-btn {
+      background: none;
+      border: 1px solid rgba(6,182,212,0.3);
+      color: #06b6d4;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .rescan-btn:hover { background: rgba(6,182,212,0.1); }
+
+    .loading-spinner {
+      width: 32px; height: 32px;
+      border: 3px solid rgba(6,182,212,0.2);
+      border-top-color: #06b6d4;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 20px auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="brand">
+      <div class="brand-icon">🛡️</div>
+      <div>
+        <div class="brand-text">IntelliPhish</div>
+        <div class="brand-sub">AI Security Guard</div>
+      </div>
+    </div>
+    <div class="status-badge">
+      <div class="status-dot"></div>
+      <span id="api-status">ACTIVE</span>
+    </div>
+  </div>
+
+  <!-- Tab Navigation -->
+  <div class="tabs">
+    <div class="tab active" data-tab="scan">🔍 Scan</div>
+    <div class="tab" data-tab="history">📋 History</div>
+    <div class="tab" data-tab="settings">⚙️ Settings</div>
+  </div>
+
+  <!-- TAB: Current Scan -->
+  <div class="tab-content active" id="tab-scan">
+    <div id="scan-loading" style="display:none;"><div class="loading-spinner"></div><p style="text-align:center;font-size:11px;color:#64748b;margin-top:8px;">Analyzing with XGBoost AI Engine...</p></div>
+
+    <div id="scan-results">
+      <div class="risk-card" id="risk-card">
+        <div class="risk-label">Current Site Risk Score</div>
+        <div class="risk-score" id="risk-score">--%</div>
+        <div id="risk-verdict"><span class="verdict-badge verdict-safe">Analyzing...</span></div>
+      </div>
+
+      <div class="url-display" id="url-display">Detecting current tab URL...</div>
+
+      <div class="feature-chips" id="feature-chips"></div>
+
+      <div class="reasons-card" id="reasons-card">
+        <div class="reasons-title">🧠 XAI Risk Analysis</div>
+        <div id="reasons-list">
+          <div class="reason-item"><div class="reason-bullet"></div><span>Scanning webpage URL, domain, SSL, and login form security...</span></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <button class="rescan-btn" id="rescan-btn" style="flex:1;">↻ Re-Scan</button>
+        <button class="rescan-btn" id="scan-links-btn" style="flex:1;">🔗 Scan Page Links</button>
+      </div>
+    </div>
+
+    <div style="margin-top: 14px;">
+      <a href="http://localhost:3000" target="_blank" class="btn-primary">
+        🚀 Open Full AI Dashboard
+      </a>
+    </div>
+  </div>
+
+  <!-- TAB: Scan History -->
+  <div class="tab-content" id="tab-history">
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-label">Total Scans</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-threats" style="color:#ef4444;">0</div>
+        <div class="stat-label">Threats Found</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-safe" style="color:#10b981;">0</div>
+        <div class="stat-label">Safe Sites</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-avg">0</div>
+        <div class="stat-label">Avg Risk</div>
+      </div>
+    </div>
+    <div id="history-list">
+      <div class="empty-state">
+        <div class="icon">📋</div>
+        <div>No scan history yet. Browse the web to start scanning.</div>
+      </div>
+    </div>
+    <button class="btn-secondary" id="clear-history-btn">🗑️ Clear History</button>
+  </div>
+
+  <!-- TAB: Settings -->
+  <div class="tab-content" id="tab-settings">
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Auto-Scan Pages</div>
+        <div class="setting-desc">Automatically scan every webpage you visit</div>
+      </div>
+      <div class="toggle on" id="toggle-autoscan"></div>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Desktop Notifications</div>
+        <div class="setting-desc">Show alerts for critical phishing threats</div>
+      </div>
+      <div class="toggle on" id="toggle-notifications"></div>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Scan Internal URLs</div>
+        <div class="setting-desc">Include localhost and internal network URLs</div>
+      </div>
+      <div class="toggle" id="toggle-internal"></div>
+    </div>
+    <div style="margin-top: 16px;">
+      <a href="http://localhost:3000" target="_blank" class="btn-primary">🖥️ Open Full Dashboard</a>
+    </div>
+    <div style="text-align:center;margin-top:16px;">
+      <span style="font-size:10px;color:#475569;">IntelliPhish v2.0.0 • Enterprise Edition</span>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
