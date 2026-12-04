@@ -1,4 +1,14 @@
-const API_BASE_URL = "http://127.0.0.1:8000/api/v1";
+function resolveApiBaseUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (raw) {
+    const withProtocol = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    const normalized = withProtocol.replace(/\/+$/, "");
+    return normalized.endsWith("/api/v1") ? normalized : `${normalized}/api/v1`;
+  }
+  return "http://127.0.0.1:8000/api/v1";
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
 
 export async function checkApiHealth(): Promise<boolean> {
   try {

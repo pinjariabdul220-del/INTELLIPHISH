@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Mail, ShieldAlert, RefreshCw, Link as LinkIcon } from "lucide-react";
+import { API_BASE_URL } from "@/lib/api";
 
 export default function EmailAnalyzerPage() {
   const [sender, setSender] = useState<string>("security-support@chase-resolution-update.com");
@@ -15,7 +16,7 @@ export default function EmailAnalyzerPage() {
   const handleAnalyzeEmail = async () => {
     setLoading(true);
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/v1/analyze-email", {
+      const res = await fetch(`${API_BASE_URL}/analyze-email`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sender, subject, body }),

@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import { QrCode, Upload, ShieldAlert, CheckCircle, RefreshCw, Camera, X } from "lucide-react";
 import { RiskMeter } from "@/components/RiskMeter";
 import { ShapExplainer } from "@/components/ShapExplainer";
+import { API_BASE_URL } from "@/lib/api";
 
 export default function QrScannerPage() {
   const [loading, setLoading] = useState<boolean>(false);
@@ -26,7 +27,7 @@ export default function QrScannerPage() {
       const formData = new FormData();
       formData.append("file", file);
 
-      const res = await fetch("http://127.0.0.1:8000/api/v1/scan-qr", {
+      const res = await fetch(`${API_BASE_URL}/scan-qr`, {
         method: "POST",
         body: formData,
       });
@@ -63,7 +64,7 @@ export default function QrScannerPage() {
     if (!manualUrl.trim()) return;
     setLoading(true);
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/v1/analyze", {
+      const res = await fetch(`${API_BASE_URL}/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: manualUrl }),
